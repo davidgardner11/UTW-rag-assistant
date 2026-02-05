@@ -1,0 +1,23 @@
+[project]
+name = "rag-assistant"
+version = "0.1.0"
+description = "RAG-based company knowledge assistant"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "anthropic",
+    "pymupdf",
+    "python-docx",
+    "rich",
+]
+
+[project.scripts]
+rag = "rag.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.2",
+]
