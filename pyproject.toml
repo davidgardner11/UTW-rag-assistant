@@ -6,13 +6,16 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "anthropic",
+    "fastapi",
     "pymupdf",
     "python-docx",
     "rich",
+    "uvicorn[standard]",
 ]
 
 [project.scripts]
 rag = "rag.main:main"
+rag-web = "rag.web:start"
 
 [tool.setuptools.packages.find]
 where = ["src"]

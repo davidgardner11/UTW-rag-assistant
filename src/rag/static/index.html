@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spacely Sprockets Knowledge Assistant</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0f1117;
+      color: #e0e0e0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Welcome Banner */
+    .banner {
+      border: 1px solid #3b82f6;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin: 16px 16px 0;
+      background: #1a1d2e;
+    }
+    .banner h1 {
+      font-size: 18px;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+    .banner .docs {
+      font-size: 13px;
+      color: #94a3b8;
+    }
+    .banner .doc-tag {
+      color: #22d3ee;
+      font-weight: 500;
+    }
+
+    /* Chat Area */
+    .chat-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* User Question Bubble */
+    .user-msg {
+      align-self: flex-end;
+      background: #3b82f6;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 16px 16px 4px 16px;
+      max-width: 70%;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* Response Container */
+    .response {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 100%;
+    }
+
+    /* Panel Base */
+    .panel {
+      border: 1px solid;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .panel-header {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 8px 14px;
+      border-bottom: 1px solid;
+    }
+    .panel-body {
+      padding: 14px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    /* Pre-Analysis Panel */
+    .panel-analysis {
+      border-color: #475569;
+    }
+    .panel-analysis .panel-header {
+      color: #94a3b8;
+      background: #1e2433;
+      border-color: #475569;
+    }
+    .panel-analysis .panel-body {
+      background: #161922;
+    }
+    .core-need {
+      font-weight: 500;
+      color: #cbd5e1;
+      margin-bottom: 10px;
+    }
+    .rel-doc {
+      margin-bottom: 8px;
+    }
+    .rel-doc .ref {
+      color: #22d3ee;
+      font-weight: 600;
+    }
+    .rel-doc .why {
+      color: #cbd5e1;
+    }
+    .rel-doc .extract {
+      color: #64748b;
+      font-size: 12px;
+      margin-left: 12px;
+    }
+
+    /* Relevance Panel */
+    .panel-relevance {
+      border-color: #475569;
+    }
+    .panel-relevance .panel-header {
+      color: #94a3b8;
+      background: #1e2433;
+      border-color: #475569;
+    }
+    .panel-relevance .panel-body {
+      background: #161922;
+    }
+    .rel-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+    .rel-row:last-child { margin-bottom: 0; }
+    .rel-name {
+      width: 80px;
+      color: #22d3ee;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+    .rel-bar-bg {
+      flex: 1;
+      height: 14px;
+      background: #1e293b;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .rel-bar-fill {
+      height: 100%;
+      background: #22d3ee;
+      border-radius: 3px;
+      transition: width 0.4s ease;
+    }
+    .rel-score {
+      width: 36px;
+      text-align: right;
+      color: #94a3b8;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    /* Answer Panel */
+    .panel-answer {
+      border-color: #22c55e;
+    }
+    .panel-answer .panel-header {
+      color: #86efac;
+      background: #14231c;
+      border-color: #22c55e;
+    }
+    .panel-answer .panel-body {
+      background: #111816;
+    }
+    .panel-answer .panel-body h1,
+    .panel-answer .panel-body h2,
+    .panel-answer .panel-body h3 {
+      color: #fff;
+      margin: 14px 0 6px;
+    }
+    .panel-answer .panel-body strong {
+      color: #86efac;
+    }
+    .panel-answer .panel-body p {
+      margin-bottom: 8px;
+    }
+    .panel-answer .panel-body ul,
+    .panel-answer .panel-body ol {
+      margin: 4px 0 8px 20px;
+    }
+    .panel-answer .panel-body li {
+      margin-bottom: 4px;
+    }
+
+    /* Error Panel */
+    .panel-error {
+      border-color: #ef4444;
+    }
+    .panel-error .panel-header {
+      color: #fca5a5;
+      background: #231414;
+      border-color: #ef4444;
+    }
+    .panel-error .panel-body {
+      background: #1a1111;
+      color: #fca5a5;
+    }
+
+    /* Loading */
+    .loading {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 12px 0;
+      color: #94a3b8;
+      font-size: 13px;
+    }
+    .loading-dots span {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      background: #3b82f6;
+      border-radius: 50%;
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+    .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes pulse {
+      0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
+      40% { opacity: 1; transform: scale(1); }
+    }
+
+    /* Input Area */
+    .input-area {
+      padding: 12px 16px;
+      background: #1a1d2e;
+      border-top: 1px solid #2d3348;
+      display: flex;
+      gap: 10px;
+    }
+    .input-area input {
+      flex: 1;
+      background: #0f1117;
+      border: 1px solid #3d4460;
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: #e0e0e0;
+      font-size: 14px;
+      outline: none;
+    }
+    .input-area input:focus {
+      border-color: #3b82f6;
+    }
+    .input-area input::placeholder {
+      color: #64748b;
+    }
+    .input-area button {
+      background: #3b82f6;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .input-area button:hover {
+      background: #2563eb;
+    }
+    .input-area button:disabled {
+      background: #475569;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="banner" id="banner">
+    <h1>Spacely Sprockets Knowledge Assistant</h1>
+    <div class="docs" id="banner-docs">Loading documents...</div>
+  </div>
+
+  <div class="chat-area" id="chat"></div>
+
+  <div class="input-area">
+    <input type="text" id="question" placeholder="Ask a question about company policies..."
+           autocomplete="off" autofocus>
+    <button id="send" onclick="ask()">Ask</button>
+  </div>
+
+  <script>
+    const chat = document.getElementById('chat');
+    const input = document.getElementById('question');
+    const sendBtn = document.getElementById('send');
+
+    // Load document list on startup
+    fetch('/api/docs')
+      .then(r => r.json())
+      .then(data => {
+        const tags = data.documents.map(d => `<span class="doc-tag">${d}</span>`).join(', ');
+        document.getElementById('banner-docs').innerHTML =
+          `${data.documents.length} documents loaded: ${tags}`;
+      });
+
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !sendBtn.disabled) ask();
+    });
+
+    async function ask() {
+      const q = input.value.trim();
+      if (!q) return;
+
+      // Show user message
+      const userEl = document.createElement('div');
+      userEl.className = 'user-msg';
+      userEl.textContent = q;
+      chat.appendChild(userEl);
+
+      // Show loading
+      const loadingEl = document.createElement('div');
+      loadingEl.className = 'loading';
+      loadingEl.innerHTML = '<div class="loading-dots"><span></span><span></span><span></span></div> Analyzing question...';
+      chat.appendChild(loadingEl);
+
+      input.value = '';
+      sendBtn.disabled = true;
+      scrollToBottom();
+
+      try {
+        const resp = await fetch('/api/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: q })
+        });
+
+        loadingEl.remove();
+
+        if (!resp.ok) {
+          const err = await resp.json().catch(() => ({ detail: 'Unknown error' }));
+          showError(err.detail || JSON.stringify(err));
+          return;
+        }
+
+        const data = await resp.json();
+        renderResponse(data);
+      } catch (err) {
+        loadingEl.remove();
+        showError(err.message);
+      } finally {
+        sendBtn.disabled = false;
+        input.focus();
+      }
+    }
+
+    function renderResponse(data) {
+      const container = document.createElement('div');
+      container.className = 'response';
+
+      // Pre-Analysis Panel
+      let analysisHtml = `<div class="core-need">Core Need: ${esc(data.plan.core_need)}</div>`;
+      if (data.plan.relevant_documents.length > 0) {
+        for (const rd of data.plan.relevant_documents) {
+          analysisHtml += `<div class="rel-doc">
+            <span class="ref">[${esc(rd.ref_name)}]</span>
+            <span class="why">${esc(rd.why)}</span>
+            <div class="extract">Extract: ${esc(rd.extract)}</div>
+          </div>`;
+        }
+      } else {
+        analysisHtml += '<div style="color:#eab308">No documents identified as directly relevant.</div>';
+      }
+      container.innerHTML += panel('Pre-Analysis', analysisHtml, 'analysis');
+
+      // Relevance Panel
+      let relHtml = '';
+      for (const sd of data.scored_docs) {
+        const pct = Math.round(sd.score * 100);
+        relHtml += `<div class="rel-row">
+          <span class="rel-name">${esc(sd.ref_name)}</span>
+          <div class="rel-bar-bg"><div class="rel-bar-fill" style="width:${pct}%"></div></div>
+          <span class="rel-score">${sd.score.toFixed(2)}</span>
+        </div>`;
+      }
+      container.innerHTML += panel('Document Relevance', relHtml, 'relevance');
+
+      // Answer Panel
+      const answerHtml = marked.parse(data.answer);
+      container.innerHTML += panel('Answer', answerHtml, 'answer');
+
+      chat.appendChild(container);
+      scrollToBottom();
+    }
+
+    function panel(title, bodyHtml, type) {
+      return `<div class="panel panel-${type}">
+        <div class="panel-header">${esc(title)}</div>
+        <div class="panel-body">${bodyHtml}</div>
+      </div>`;
+    }
+
+    function showError(msg) {
+      const container = document.createElement('div');
+      container.className = 'response';
+      container.innerHTML = panel('Error', esc(msg), 'error');
+      chat.appendChild(container);
+      scrollToBottom();
+    }
+
+    function esc(str) {
+      const d = document.createElement('div');
+      d.textContent = str;
+      return d.innerHTML;
+    }
+
+    function scrollToBottom() {
+      requestAnimationFrame(() => { chat.scrollTop = chat.scrollHeight; });
+    }
+  </script>
+</body>
+</html>

@@ -9,7 +9,8 @@ RAG-based knowledge assistant for Spacely Sprockets Inc. Answers employee questi
 ## Commands
 
 ```bash
-uv run rag              # Start interactive assistant
+uv run rag              # Start terminal assistant
+uv run rag-web          # Start web UI at http://127.0.0.1:8000
 uv run pytest tests/ -v # Run tests
 uv pip install -e .     # Reinstall after code changes
 ```
@@ -28,6 +29,7 @@ Requires `ANTHROPIC_API_KEY` environment variable.
 - `src/rag/reasoner.py` — Claude API call that generates cited answer with gap detection
 - `src/rag/pipeline.py` — Orchestrates all stages
 - `src/rag/main.py` — Rich terminal UI with pre-analysis, relevance bars, and formatted answer
+- `src/rag/web.py` — FastAPI web server with chat UI (serves `static/index.html`)
 
 ## Document Corpus
 
